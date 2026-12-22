@@ -169,7 +169,32 @@ const regularDate=date,regularRender=render;
 date=function(w,d){return w<0?new Date(2026,11,14+(w+3)*7+d,12):regularDate(w,d)};
 move=function(n){week=Math.max(-3,Math.min(51,week+n));if(week===-1)selectedDay=Math.min(selectedDay,3);if(week<0&&view==='focus')view='day';render()};
 const todayLocal=new Date();if(todayLocal.getFullYear()===2026&&todayLocal.getMonth()===11&&todayLocal.getDate()>=14){let delta=todayLocal.getDate()-14;week=-3+Math.floor(delta/7);selectedDay=delta%7}
-render=function(){if(page!=='Week'||week>=0||view==='edit'||view==='weather'){regularRender();return}let a=$('app');$('nav').innerHTML=['Week','Journal','Desires','Library','Journey'].map(p=>'<button class="'+(p===page?'active':'')+'" onclick="show(\''+p+'\')">'+p+'</button>').join('');let count=week===-1?4:7;selectedDay=Math.min(selectedDay,count-1);let k=currentKey(),d=day(k);let top='<div class="line"><button onclick="move(-1)" aria-label="Предыдущая неделя" '+(week===-3?'disabled':'')+'>←</button><span class="stamp">'+fmt(date(week,0))+' — '+fmt(date(week,count-1))+'</span><button onclick="move(1)" aria-label="Следующая неделя">→</button></div>';a.innerHTML=top+'<div class="calendar">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].slice(0,count).map((n,i)=>'<button class="'+(selectedDay===i?'active':'')+'" onclick="selectedDay='+i+';render()"><small>'+n+'</small>'+date(week,i).getDate()+'</button>').join('')+'</div><div class="datehead"><strong>'+date(week,selectedDay).getDate()+'</strong><div>'+date(week,selectedDay).toLocaleDateString('ru',{weekday:'long',month:'long'})+'<br><small>2026</small></div></div><h3>My moments</h3><textarea class="quick-compose" id="quickNote" aria-label="Новая запись" placeholder="Что хочется сохранить сегодня?" oninput="document.getElementById(\'quickActions\').hidden=!this.value.trim()"></textarea><div id="quickActions" hidden><button class="primary" onclick="quickSave(false)">Сохранить</button> <button onclick="quickSave(true)">Фото и метки</button></div><div class="stack">'+moments().filter(m=>m.date===k).reverse().map(card).join('')+'</div><section><h3>Daily pulse</h3>'+pulse.map((n,i)=>coloredRange(n,d.pulse[i],'setP(\''+k+'\','+i+',this.value)',['#762b40','#518ba6','#3159b5'][i])).join('')+'</section><section class="weekRadar"><h3>Барометр недели</h3><div id="radar"></div><button class="wide" onclick="go(\'weather\')">Оценить неделю и сравнить →</button></section>'};
+const yulePages={
+ '2026-12-22':{title:'Yule',sub:'Что я беру в 2027 год',items:[
+ ['Огонь','Вспомни три момента, когда тебе было особенно интересно жить. Что из этого хочется повторить в 2027 году?','Я снова хочу…'],
+ ['Самая длинная ночь','Что в этом году забирало слишком много сил? Какое обязательство можно оставить в декабре?','Я разрешаю себе перестать…'],
+ ['Очаг','Представь обычное воскресенье дома через год. Как оно проходит, если ты сама выбираешь свой ритм?','Я просыпаюсь…'],
+ ['Вечнозелёная ветвь','Какая привычка или связь поддерживала тебя даже в трудные недели? Как ты сохранишь её в новом году?','Я хочу сохранить…'],
+ ['Возвращение света','Какое желание ты откладывала, потому что его трудно объяснить другим? Запиши его без обоснований.','Мне хочется…']
+ ]},
+ '2026-12-23':{title:'Year ahead',sub:'Мои планы на 2027 год',items:[
+ ['I дом · Я','Какое приключение ты хочешь устроить себе одной? Выбери место и месяц.','Куда и когда я поеду…'],
+ ['IV дом · Дом','Какое время дома ты хочешь оставлять полностью себе? Запиши, о чём для этого нужно договориться.','В моём расписании…'],
+ ['VII дом · Партнёрство','Какую заботу тебе хочется получать чаще? Напиши одну просьбу так, как скажешь её вслух.','Мне бы хотелось, чтобы ты…'],
+ ['X дом · Карьера','Какого дохода ты хочешь к концу года? Назови сумму, результат работы и дату разговора о повышении.','Моя цель и дата разговора…'],
+ ['Солнце в Козероге · План','Выбери главное желание. Что сделаешь в январе и какой результат хочешь увидеть к концу каждого квартала?','Январь — …']
+ ]}
+};
+function yulePage(k){
+ const plan=yulePages[k];if(!plan)return '';
+ const answers=day(k).yearPlan||[];
+ return '<details class="yulePlan" open><summary><span>'+plan.title+'</span>'+plan.sub+'</summary>'+
+ plan.items.map(([theme,question,hint],i)=>`<label><b>${theme}</b>${question}<textarea rows="2" data-plan="${k}" data-item="${i}" placeholder="${hint}" oninput="writePlan(this)">${esc(answers[i])}</textarea></label>`).join('')+'</details>'
+}
+function writePlan(el){
+ const d=day(el.dataset.plan);d.yearPlan??=[];d.yearPlan[+el.dataset.item]=el.value;save()
+}
+render=function(){if(page!=='Week'||week>=0||view==='edit'||view==='weather'){regularRender();return}let a=$('app');$('nav').innerHTML=['Week','Journal','Desires','Library','Journey'].map(p=>'<button class="'+(p===page?'active':'')+'" onclick="show(\''+p+'\')">'+p+'</button>').join('');let count=week===-1?4:7;selectedDay=Math.min(selectedDay,count-1);let k=currentKey(),d=day(k);let top='<div class="line"><button onclick="move(-1)" aria-label="Предыдущая неделя" '+(week===-3?'disabled':'')+'>←</button><span class="stamp">'+fmt(date(week,0))+' — '+fmt(date(week,count-1))+'</span><button onclick="move(1)" aria-label="Следующая неделя">→</button></div>';a.innerHTML=top+'<div class="calendar">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].slice(0,count).map((n,i)=>'<button class="'+(selectedDay===i?'active':'')+'" onclick="selectedDay='+i+';render()"><small>'+n+'</small>'+date(week,i).getDate()+'</button>').join('')+'</div><div class="datehead"><strong>'+date(week,selectedDay).getDate()+'</strong><div>'+date(week,selectedDay).toLocaleDateString('ru',{weekday:'long',month:'long'})+'<br><small>2026</small></div></div>'+yulePage(k)+'<h3>My moments</h3><textarea class="quick-compose" id="quickNote" aria-label="Новая запись" placeholder="Что хочется сохранить сегодня?" oninput="document.getElementById(\'quickActions\').hidden=!this.value.trim()"></textarea><div id="quickActions" hidden><button class="primary" onclick="quickSave(false)">Сохранить</button> <button onclick="quickSave(true)">Фото и метки</button></div><div class="stack">'+moments().filter(m=>m.date===k).reverse().map(card).join('')+'</div><section><h3>Daily pulse</h3>'+pulse.map((n,i)=>coloredRange(n,d.pulse[i],'setP(\''+k+'\','+i+',this.value)',['#762b40','#518ba6','#3159b5'][i])).join('')+'</section><section class="weekRadar"><h3>Барометр недели</h3><div id="radar"></div><button class="wide" onclick="go(\'weather\')">Оценить неделю и сравнить →</button></section>'};
 
 /* One shared navigation history for all app screens; supports Safari back and content swipes. */
 const navSession=Date.now().toString(36)+Math.random().toString(36).slice(2);
@@ -259,4 +284,15 @@ nav button.active{background:var(--wine);color:white;min-height:47px}
 .archiveCase button span,.plainCase img{display:none}
 .plainCase button:nth-of-type(n){position:static;background:#e5d7c2;display:block;margin:6px auto;height:52px}.plainCase button span{display:block}
 .libDesc{font-size:14px;color:#604938}#libList article{border-radius:3px;box-shadow:0 3px 7px #3821071c}#libList article button{margin-right:6px}
+</style><style>
+.yulePlan{border-block:1px solid var(--wine);padding:12px 0}
+.yulePlan summary{position:relative;padding:6px 32px 6px 0;list-style:none;font:16px/1.4 var(--type)}
+.yulePlan summary::-webkit-details-marker{display:none}
+.yulePlan summary:after{content:'+';position:absolute;right:5px;top:14px;color:var(--wine);font-size:26px}
+.yulePlan[open] summary:after{content:'−'}
+.yulePlan summary span{display:block;text-transform:uppercase;color:var(--wine);font:clamp(36px,12vw,58px)/1.2 Anton,Impact,sans-serif;margin-bottom:6px}
+.yulePlan label{font:16px/1.45 var(--type);margin:21px 0 12px}
+.yulePlan b{display:table;background:#c2e1ef;color:#581529;font:600 14px/1.4 var(--type);padding:2px 6px;margin-bottom:9px}
+.yulePlan textarea{margin-top:9px;min-height:74px;background:#fffdf8;border:1px solid #d6cabc;font:16px/1.5 var(--type)}
+.yulePlan textarea:focus{outline:2px solid var(--wine)}
 </style></html>
